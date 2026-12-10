@@ -1,0 +1,412 @@
+E A
+A 0
+R 0
+BF 40 77 VAZIO
+C 0 0
+BF -7 28 cliente_1 0 0
+R 1
+BF 51 81 VAZIO
+BF 10 50 VAZIO
+D Cli0 0
+Z 0
+C 1 -1
+A 1
+T Reg1 Reg0 14
+Z 0
+D Cli1 -1
+C 2 0
+D Cli2 0
+BF -7 36 VAZIO
+E H
+E H
+E A
+A 2
+C 3 33
+C 4 16
+D Cli3 33
+CC Reg1 Reg1 SIM
+C 5 0
+C 6 29
+R 2
+C 7 18
+C 8 -2
+T Reg0 Reg2 11
+F 1
+Z 1
+atendimento_1 6 -1
+BP 46 VAZIO
+Z 0
+CC Reg1 Reg1 SIM
+CC Reg2 Reg1 SIM
+A 3
+E H
+A 4
+Z 0
+C 9 20
+T Reg2 Reg1 1
+C 10 0
+F 1
+BP 18 cliente_1 7
+F 2
+BP 20 cliente_1 9
+F 3
+C 11 0
+D Cli8 -2
+R 3
+T Reg1 Reg3 6
+E A
+C 12 31
+BP -10 VAZIO
+F 4
+BP 14 VAZIO
+R 4
+C 13 0
+BF 0 36 cliente_1 5 0 cliente_2 10 0 cliente_3 11 0 cliente_4 13 0 cliente_5 4 16 cliente_6 7 18 cliente_7 9 20 cliente_8 6 29 cliente_9 12 31
+BP 15 VAZIO
+F 5
+F 6
+CC Reg4 Reg2 NAO
+BP 24 VAZIO
+E H
+E H
+C 14 14
+E A
+C 15 36
+C 16 13
+C 17 16
+C 18 0
+BF 55 62 VAZIO
+BP 44 VAZIO
+CC Reg1 Reg0 SIM
+E A
+C 19 6
+C 20 6
+C 21 30
+BF 40 76 VAZIO
+Z 1
+atendimento_1 5 9
+E A
+BF 1 50 cliente_1 19 6 cliente_2 20 6 cliente_3 16 13 cliente_4 14 14 cliente_5 4 16 cliente_6 17 16 cliente_7 7 18 cliente_8 9 20 cliente_9 6 29 cliente_10 21 30 cliente_11 12 31 cliente_12 15 36
+A 5
+C 22 -13
+C 23 0
+BF -36 9 cliente_1 22 -13 cliente_2 5 0 cliente_3 10 0 cliente_4 11 0 cliente_5 13 0 cliente_6 18 0 cliente_7 23 0 cliente_8 19 6 cliente_9 20 6
+C 24 4
+Z 3
+atendimento_1 6 7 atendimento_2 7 6 atendimento_3 10 6
+F 3
+F 4
+D Cli19 6
+A 6
+Z 1
+atendimento_1 6 3
+BP -15 VAZIO
+F 4
+Z 1
+atendimento_1 20 6
+E A
+F 4
+F 5
+E H
+A 7
+R 5
+BF 28 45 cliente_1 6 29 cliente_2 21 30 cliente_3 12 31 cliente_4 15 36
+C 25 82
+F 6
+T Reg0 Reg3 4
+Z 1
+atendimento_1 21 9
+F 6
+C 26 0
+BF -22 -7 cliente_1 22 -13
+Z 1
+atendimento_1 18 8
+C 27 0
+Z 2
+atendimento_1 16 5 atendimento_2 24 5
+A 8
+F 4
+C 28 13
+R 6
+C 29 0
+C 30 27
+BP 11 VAZIO
+BP 58 VAZIO
+Z 3
+atendimento_1 5 2 atendimento_2 13 0 atendimento_3 18 -2
+F 2
+F 3
+C 31 34
+BF -21 20 cliente_1 22 -13 cliente_2 5 0 cliente_3 10 0 cliente_4 11 0 cliente_5 13 0 cliente_6 18 0 cliente_7 23 0 cliente_8 26 0 cliente_9 27 0 cliente_10 29 0 cliente_11 24 4 cliente_12 20 6 cliente_13 16 13 cliente_14 28 13 cliente_15 14 14 cliente_16 4 16 cliente_17 17 16 cliente_18 7 18 cliente_19 9 20
+Z 2
+atendimento_1 23 3 atendimento_2 25 3
+BP -8 VAZIO
+BF 55 85 cliente_1 25 82
+BP 55 VAZIO
+BP -3 VAZIO
+T Reg6 Reg1 5
+F 2
+CC Reg5 Reg5 SIM
+E H
+BF -1 0 cliente_1 5 0 cliente_2 10 0 cliente_3 11 0 cliente_4 13 0 cliente_5 18 0 cliente_6 23 0 cliente_7 26 0 cliente_8 27 0 cliente_9 29 0
+T Reg3 Reg6 7
+BP 52 VAZIO
+F 3
+BF 59 68 VAZIO
+E H
+BF 19 56 cliente_1 9 20 cliente_2 30 27 cliente_3 6 29 cliente_4 21 30 cliente_5 12 31 cliente_6 31 34 cliente_7 15 36
+A 9
+BF 52 56 VAZIO
+Z 1
+atendimento_1 12 8
+BP 9 VAZIO
+R 7
+C 32 -5
+BF 59 75 VAZIO
+D Cli11 0
+C 33 35
+BP 34 cliente_1 31
+C 34 0
+C 35 0
+T Reg4 Reg0 12
+BP 54 VAZIO
+F 3
+F 4
+Z 4
+atendimento_1 16 3 atendimento_2 12 2 atendimento_3 4 -3 atendimento_4 7 -3
+C 36 27
+BF 10 18 cliente_1 16 13 cliente_2 28 13 cliente_3 14 14 cliente_4 4 16 cliente_5 17 16 cliente_6 7 18
+F 1
+C 37 32
+F 2
+F 3
+CC Reg4 Reg1 SIM
+F 4
+C 38 50
+BP 60 VAZIO
+D Cli26 0
+F 5
+BP -5 cliente_1 32
+C 39 21
+E H
+BP 38 VAZIO
+BF -1 49 cliente_1 5 0 cliente_2 10 0 cliente_3 13 0 cliente_4 18 0 cliente_5 23 0 cliente_6 27 0 cliente_7 29 0 cliente_8 34 0 cliente_9 35 0 cliente_10 24 4 cliente_11 20 6 cliente_12 16 13 cliente_13 28 13 cliente_14 14 14 cliente_15 4 16 cliente_16 17 16 cliente_17 7 18 cliente_18 9 20 cliente_19 39 21 cliente_20 30 27 cliente_21 36 27 cliente_22 6 29 cliente_23 21 30 cliente_24 12 31 cliente_25 37 32 cliente_26 31 34 cliente_27 33 35 cliente_28 15 36
+BP -12 VAZIO
+C 40 14
+Z 3
+atendimento_1 28 9 atendimento_2 36 7 atendimento_3 28 6
+C 41 39
+D Cli14 14
+BF 24 41 cliente_1 30 27 cliente_2 36 27 cliente_3 6 29 cliente_4 21 30 cliente_5 12 31 cliente_6 37 32 cliente_7 31 34 cliente_8 33 35 cliente_9 15 36 cliente_10 41 39
+R 8
+F 3
+BP 49 VAZIO
+C 42 23
+T Reg1 Reg8 19
+C 43 16
+E H
+D Cli27 0
+Z 2
+atendimento_1 31 4 atendimento_2 30 3
+BP 52 VAZIO
+BP 5 VAZIO
+T Reg5 Reg4 1
+BP 32 cliente_1 37
+Z 1
+atendimento_1 7 1
+CC Reg7 Reg8 NAO
+CC Reg7 Reg0 NAO
+BF 53 93 cliente_1 25 82
+A 10
+C 44 -9
+BP 5 VAZIO
+BF 60 93 cliente_1 25 82
+BF -36 -4 cliente_1 22 -13 cliente_2 44 -9 cliente_3 32 -5
+BP -6 VAZIO
+CC Reg2 Reg2 SIM
+BP -9 cliente_1 44
+C 45 0
+F 1
+C 46 16
+F 2
+C 47 0
+F 3
+BF 15 59 cliente_1 4 16 cliente_2 17 16 cliente_3 43 16 cliente_4 46 16 cliente_5 7 18 cliente_6 9 20 cliente_7 39 21 cliente_8 42 23 cliente_9 30 27 cliente_10 36 27 cliente_11 6 29 cliente_12 21 30 cliente_13 12 31 cliente_14 37 32 cliente_15 31 34 cliente_16 33 35 cliente_17 15 36 cliente_18 41 39 cliente_19 38 50
+R 9
+BF 0 6 cliente_1 5 0 cliente_2 10 0 cliente_3 13 0 cliente_4 18 0 cliente_5 23 0 cliente_6 29 0 cliente_7 34 0 cliente_8 35 0 cliente_9 45 0 cliente_10 47 0 cliente_11 24 4 cliente_12 20 6
+C 48 64
+BF 20 64 cliente_1 9 20 cliente_2 39 21 cliente_3 42 23 cliente_4 30 27 cliente_5 36 27 cliente_6 6 29 cliente_7 21 30 cliente_8 12 31 cliente_9 37 32 cliente_10 31 34 cliente_11 33 35 cliente_12 15 36 cliente_13 41 39 cliente_14 38 50 cliente_15 48 64
+C 49 29
+BP 31 cliente_1 12
+BP 3 VAZIO
+BP -16 VAZIO
+T Reg5 Reg9 15
+F 4
+R 10
+A 11
+BF -7 43 cliente_1 32 -5 cliente_2 5 0 cliente_3 10 0 cliente_4 13 0 cliente_5 18 0 cliente_6 23 0 cliente_7 29 0 cliente_8 34 0 cliente_9 35 0 cliente_10 45 0 cliente_11 47 0 cliente_12 24 4 cliente_13 20 6 cliente_14 16 13 cliente_15 28 13 cliente_16 40 14 cliente_17 4 16 cliente_18 17 16 cliente_19 43 16 cliente_20 46 16 cliente_21 7 18 cliente_22 9 20 cliente_23 39 21 cliente_24 42 23 cliente_25 30 27 cliente_26 36 27 cliente_27 6 29 cliente_28 49 29 cliente_29 21 30 cliente_30 12 31 cliente_31 37 32 cliente_32 31 34 cliente_33 33 35 cliente_34 15 36 cliente_35 41 39
+F 5
+BF -20 -7 cliente_1 22 -13 cliente_2 44 -9
+A 12
+BP 54 VAZIO
+Z 2
+atendimento_1 22 5 atendimento_2 16 4
+A 13
+D Cli32 -5
+BP 36 cliente_1 15
+BF -17 -14 VAZIO
+A 14
+Z 3
+atendimento_1 48 3 atendimento_2 15 -2 atendimento_3 21 -2
+F 1
+C 50 -18
+Z 1
+atendimento_1 37 -3
+A 15
+R 11
+R 12
+C 51 -5
+C 52 0
+CC Reg4 Reg12 NAO
+BP 18 cliente_1 7
+BF -9 26 cliente_1 44 -9 cliente_2 51 -5 cliente_3 5 0 cliente_4 10 0 cliente_5 13 0 cliente_6 18 0 cliente_7 23 0 cliente_8 29 0 cliente_9 34 0 cliente_10 35 0 cliente_11 45 0 cliente_12 47 0 cliente_13 52 0 cliente_14 24 4 cliente_15 20 6 cliente_16 16 13 cliente_17 28 13 cliente_18 40 14 cliente_19 4 16 cliente_20 17 16 cliente_21 43 16 cliente_22 46 16 cliente_23 7 18 cliente_24 9 20 cliente_25 39 21 cliente_26 42 23
+T Reg0 Reg5 12
+F 1
+E A
+A 16
+C 53 0
+C 54 0
+BP 44 VAZIO
+C 55 21
+BF 3 33 cliente_1 24 4 cliente_2 20 6 cliente_3 16 13 cliente_4 28 13 cliente_5 40 14 cliente_6 4 16 cliente_7 17 16 cliente_8 43 16 cliente_9 46 16 cliente_10 7 18 cliente_11 9 20 cliente_12 39 21 cliente_13 55 21 cliente_14 42 23 cliente_15 30 27 cliente_16 36 27 cliente_17 6 29 cliente_18 49 29 cliente_19 21 30 cliente_20 12 31 cliente_21 37 32
+F 2
+Z 2
+atendimento_1 10 -3 atendimento_2 53 -3
+Z 0
+CC Reg2 Reg6 SIM
+C 56 47
+F 1
+E H
+R 13
+BP 41 VAZIO
+F 2
+Z 2
+atendimento_1 18 2 atendimento_2 25 -1
+C 57 25
+A 17
+BP -9 cliente_1 44
+C 58 54
+C 59 24
+BF 11 61 cliente_1 16 13 cliente_2 28 13 cliente_3 40 14 cliente_4 4 16 cliente_5 17 16 cliente_6 43 16 cliente_7 46 16 cliente_8 7 18 cliente_9 9 20 cliente_10 39 21 cliente_11 55 21 cliente_12 42 23 cliente_13 59 24 cliente_14 57 25 cliente_15 30 27 cliente_16 36 27 cliente_17 6 29 cliente_18 49 29 cliente_19 21 30 cliente_20 12 31 cliente_21 37 32 cliente_22 31 34 cliente_23 33 35 cliente_24 15 36 cliente_25 41 39 cliente_26 56 47 cliente_27 38 50 cliente_28 58 54
+C 60 -28
+BF -10 34 cliente_1 44 -9 cliente_2 51 -5 cliente_3 5 0 cliente_4 10 0 cliente_5 13 0 cliente_6 18 0 cliente_7 23 0 cliente_8 29 0 cliente_9 34 0 cliente_10 35 0 cliente_11 45 0 cliente_12 47 0 cliente_13 52 0 cliente_14 53 0 cliente_15 54 0 cliente_16 24 4 cliente_17 20 6 cliente_18 16 13 cliente_19 28 13 cliente_20 40 14 cliente_21 4 16 cliente_22 17 16 cliente_23 43 16 cliente_24 46 16 cliente_25 7 18 cliente_26 9 20 cliente_27 39 21 cliente_28 55 21 cliente_29 42 23 cliente_30 59 24 cliente_31 57 25 cliente_32 30 27 cliente_33 36 27 cliente_34 6 29 cliente_35 49 29 cliente_36 21 30 cliente_37 12 31 cliente_38 37 32 cliente_39 31 34
+C 61 17
+A 18
+C 62 -7
+R 14
+E H
+BF 19 30 cliente_1 9 20 cliente_2 39 21 cliente_3 55 21 cliente_4 42 23 cliente_5 59 24 cliente_6 57 25 cliente_7 30 27 cliente_8 36 27 cliente_9 6 29 cliente_10 49 29 cliente_11 21 30
+C 63 0
+C 64 0
+C 65 -15
+C 66 43
+F 1
+BP -6 VAZIO
+CC Reg13 Reg9 NAO
+BP 28 VAZIO
+BF -26 8 cliente_1 50 -18 cliente_2 65 -15 cliente_3 22 -13 cliente_4 44 -9 cliente_5 62 -7 cliente_6 51 -5 cliente_7 5 0 cliente_8 10 0 cliente_9 13 0 cliente_10 18 0 cliente_11 23 0 cliente_12 29 0 cliente_13 34 0 cliente_14 35 0 cliente_15 45 0 cliente_16 47 0 cliente_17 52 0 cliente_18 53 0 cliente_19 54 0 cliente_20 63 0 cliente_21 64 0 cliente_22 24 4 cliente_23 20 6
+A 19
+BP 18 cliente_1 7
+C 67 20
+C 68 48
+BF -9 13 cliente_1 44 -9 cliente_2 62 -7 cliente_3 51 -5 cliente_4 5 0 cliente_5 10 0 cliente_6 13 0 cliente_7 18 0 cliente_8 23 0 cliente_9 29 0 cliente_10 34 0 cliente_11 35 0 cliente_12 45 0 cliente_13 47 0 cliente_14 52 0 cliente_15 53 0 cliente_16 54 0 cliente_17 63 0 cliente_18 64 0 cliente_19 24 4 cliente_20 20 6 cliente_21 16 13 cliente_22 28 13
+C 69 -8
+T Reg3 Reg5 6
+BF 52 65 cliente_1 58 54 cliente_2 48 64
+BP 48 cliente_1 68
+E H
+BF 39 65 cliente_1 41 39 cliente_2 66 43 cliente_3 56 47 cliente_4 68 48 cliente_5 38 50 cliente_6 58 54 cliente_7 48 64
+BF 59 85 cliente_1 48 64 cliente_2 25 82
+BF 35 37 cliente_1 33 35 cliente_2 15 36
+CC Reg14 Reg0 NAO
+BP -8 cliente_1 69
+A 20
+D Cli51 -5
+C 70 -4
+C 71 54
+CC Reg2 Reg1 SIM
+BP 18 cliente_1 7
+E H
+C 72 11
+CC Reg6 Reg12 NAO
+F 2
+E H
+BP 40 VAZIO
+R 15
+F 3
+CC Reg0 Reg14 NAO
+F 4
+CC Reg7 Reg0 NAO
+A 21
+D Cli70 -4
+D Cli17 16
+BP -14 VAZIO
+A 22
+BF 58 108 cliente_1 48 64 cliente_2 25 82
+BP 25 cliente_1 57
+F 5
+BF -17 -2 cliente_1 65 -15 cliente_2 22 -13 cliente_3 44 -9 cliente_4 69 -8 cliente_5 62 -7
+A 23
+T Reg13 Reg14 11
+C 73 0
+BP 19 VAZIO
+T Reg7 Reg10 16
+E H
+F 6
+E A
+BP 52 VAZIO
+R 16
+D Cli63 0
+F 7
+C 74 0
+BF 42 45 cliente_1 66 43
+BP 39 cliente_1 41
+E H
+BP 17 cliente_1 61
+BP -11 VAZIO
+D Cli39 21
+E H
+BP 38 VAZIO
+T Reg8 Reg14 10
+D Cli58 54
+D Cli54 0
+C 75 105
+T Reg0 Reg10 19
+C 76 11
+E A
+F 8
+BF 56 97 cliente_1 48 64 cliente_2 25 82
+BP 4 cliente_1 24
+CC Reg11 Reg5 NAO
+Z 4
+atendimento_1 36 6 atendimento_2 6 5 atendimento_3 68 2 atendimento_4 66 1
+F 5
+BF -36 -16 cliente_1 60 -28 cliente_2 50 -18
+F 6
+CC Reg1 Reg4 SIM
+E H
+E A
+BF -11 1 cliente_1 44 -9 cliente_2 69 -8 cliente_3 62 -7 cliente_4 5 0 cliente_5 10 0 cliente_6 13 0 cliente_7 18 0 cliente_8 23 0 cliente_9 29 0 cliente_10 34 0 cliente_11 35 0 cliente_12 45 0 cliente_13 47 0 cliente_14 52 0 cliente_15 53 0 cliente_16 64 0 cliente_17 73 0 cliente_18 74 0
+C 77 0
+C 78 0
+CC Reg2 Reg13 SIM
+T Reg15 Reg14 9
+CC Reg1 Reg5 SIM
+R 17
+BF -19 -10 cliente_1 50 -18 cliente_2 65 -15 cliente_3 22 -13
+D Cli45 0
+BP 30 cliente_1 21
+A 24
+D Cli69 -8
+C 79 20
+BP 19 VAZIO

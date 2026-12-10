@@ -1,0 +1,11 @@
+bin/
+obj/
+*.o
+__pycache__/
+.DS_Store
+*.aux
+*.log
+*.blg
+*.bbl
+unidade
+micro

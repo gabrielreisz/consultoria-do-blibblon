@@ -1,0 +1,13 @@
+chaves,carga,modo,op,tempo_ns,comparacoes,rotacoes,altura_final,grupos_final
+muitas,so_entra,A,C,577,15.43,0.694,20,0
+muitas,so_entra,H,C,372,0.55,0.0,0,96803
+muitas,entra_e_sai,A,C,384,13.46,0.65,16,0
+muitas,entra_e_sai,A,D,346,13.43,0.36,16,0
+muitas,entra_e_sai,H,C,306,0.6,0.0,0,9967
+muitas,entra_e_sai,H,D,299,0.0,0.0,0,9967
+poucas,so_entra,A,C,329,15.88,1.147,18,0
+poucas,so_entra,H,C,247,1.02,0.0,0,41
+poucas,entra_e_sai,A,C,331,14.66,1.051,16,0
+poucas,entra_e_sai,A,D,374,13.53,0.262,16,0
+poucas,entra_e_sai,H,C,248,1.02,0.0,0,41
+poucas,entra_e_sai,H,D,289,0.0,0.0,0,41

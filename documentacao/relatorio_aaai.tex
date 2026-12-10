@@ -1,0 +1,330 @@
+\documentclass[letterpaper]{article}
+\usepackage{aaai2026}
+\usepackage{times}
+\usepackage{helvet}
+\usepackage{courier}
+\usepackage[hyphens]{url}
+\usepackage{graphicx}
+\urlstyle{rm}
+\def\UrlFont{\rm}
+\usepackage{natbib}
+\usepackage{caption}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath}
+\usepackage{array}
+\frenchspacing
+\setlength{\pdfpagewidth}{8.5in}
+\setlength{\pdfpageheight}{11in}
+\pdfinfo{/TemplateVersion (2026.1)}
+\setcounter{secnumdepth}{0}
+\copyrighttext{Trabalho acadêmico de DCC221 (Estruturas de Dados), UFMG, 2026/2.}
+
+\title{A Consultoria do Blibblon: Índice por Poder em AVL e Hash, Fila de Prioridade e Conjuntos Disjuntos}
+\author{[REMOVIDO]}
+\affiliations{
+Universidade Federal de Minas Gerais, DCC221 Estruturas de Dados\\
+Matrícula [REMOVIDO]
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Este trabalho implementa em C++11, sem estruturas da biblioteca padrão, o sistema da consultoria do Blibblon: cadastro de clientes com builds, um índice dos clientes ativos pelo poder, um mapa de regiões ligadas por rotas, uma fila de atendimento por prioridade e a consulta de conectividade entre regiões. O índice pode trocar de estrutura durante a execução entre uma árvore AVL com chave (poder, id) e uma tabela hash em que cada poder distinto forma um grupo com a lista ordenada de seus clientes. A hash usa encadeamento separado, função multiplicativa e fator de carga máximo 0,75, e cada cliente guarda o endereço do seu nó, o que torna a remoção $O(1)$. A fila é um heap de máximo, e a conectividade é respondida por union-find com união por rank e compressão de caminho. Com 200 mil clientes, a hash foi de 1,8 a 1,9 vez mais rápida na inserção, na remoção e na busca exata, e a AVL foi 1,4 vez mais rápida na busca por faixa estreita e 2,4 vezes na faixa larga. Em perfis de carga mistos as buscas por faixa dominaram o tempo, e a AVL terminou de 3,4 a 3,6 vezes mais rápida. No mapa com 20 mil regiões e 80 mil rotas, a consulta pelo union-find levou 0,18~$\mu$s, contra 204~$\mu$s de uma busca em largura.
+\end{abstract}
+
+\section{Introdução}
+No enunciado \cite{enunciado}, depois de sair da forja equipado, cada aventureiro pode procurar a consultoria do Blibblon. Ela cadastra o cliente com a build que ele já tem e calcula o seu poder, a soma dos valores dos atributos da build. Depois precisa responder rápido três tipos de pergunta: quais clientes têm exatamente um poder (BP), quais têm poder dentro de uma faixa, em ordem de poder e de id (BF), e se duas regiões do mapa estão ligadas por alguma sequência de rotas (CC). Os clientes também esperam numa fila e são atendidos em lotes, sempre o de maior prioridade primeiro.
+
+No TP1 uma estrutura central respondia por quase tudo. Aqui são cinco, cada uma com o seu papel. As partes mais difíceis foram: (i) manter o índice de clientes em duas estruturas obrigatórias, AVL e hash, com a mesma interface e com migração entre elas sem perder o estado lógico; (ii) responder BF na hash, que não guarda nenhuma ordem entre as chaves; (iii) remover clientes de forma eficiente mesmo quando muitos têm o mesmo poder; (iv) atender a fila com desempate determinístico; e (v) responder conectividade num mapa que só cresce.
+
+Os Métodos descrevem as estruturas e as decisões de implementação, e a Análise de Complexidade resume os custos. A Análise Experimental compara o que o enunciado pede: as duas estruturas do índice operação por operação, o efeito da rotatividade, dois perfis de carga e duas formas de responder conectividade.
+
+\section{Trabalhos Relacionados}
+A árvore AVL foi proposta por \citet{avl}; os casos de rotação simples e dupla usados aqui seguem a apresentação do material da disciplina \cite{slides} e de \citet{ziviani}. As tabelas hash com encadeamento separado, o heap binário e a estrutura de conjuntos disjuntos seguem \citet{cormen}. A função de espalhamento multiplicativa, que usa a razão áurea para espalhar chaves consecutivas, foi tirada de \citet{knuth}. A análise de que união por rank com compressão de caminho custa $O(\alpha(n))$ amortizado por operação é de \citet{tarjan}. O relatório segue o modelo de artigo da AAAI \cite{aaai}. Nenhum código foi copiado dessas fontes. Elas foram usadas para justificar as escolhas.
+
+\section{Métodos}
+
+\subsection{Organização do código}
+O código está em oito pares de arquivos \texttt{.h}/\texttt{.cpp}, mais \texttt{Vetor.h} e \texttt{main.cpp}. \texttt{Vetor.h} tem o vetor dinâmico. \texttt{Cliente} tem os TADs Atributo e Cliente. \texttt{ArvoreAVL} e \texttt{TabelaHash} são as duas estruturas do índice, e \texttt{Indice} é o TAD que o resto do programa usa. \texttt{FilaPrioridade}, \texttt{Mapa} e \texttt{ConjuntosDisjuntos} são os outros TADs obrigatórios. \texttt{Sistema} tem um método por comando e coordena os TADs. \texttt{main.cpp} lê a entrada padrão e aceita duas opções usadas só nos experimentos: \texttt{--bfs} responde CC com busca em largura e \texttt{--stats} escreve no \texttt{stderr} uma linha por comando com o tempo e os contadores. Sem opções o programa roda a configuração enviada ao VPL. Nenhuma estrutura nem algoritmo da biblioteca padrão foi usado; \texttt{std::string} aparece só para os nomes, como o FAQ permite.
+
+O fluxo de um comando é sempre o mesmo. O laço principal lê só o nome do comando e chama \texttt{Sistema::executa}, que escolhe o método do comando. Esse método lê os próprios argumentos, chama os TADs e escreve a resposta. Assim o comando C, que tem um número variável de pares atributo-valor, lê primeiro o $k$ e depois exatamente $k$ pares, sem precisar ler a linha inteira de uma vez. Como toda linha de entrada produz uma resposta que começa pelo mesmo comando, cada método escreve o nome do comando antes do resto da saída. A leitura e a escrita usam \texttt{iostream} sem sincronização com \texttt{stdio}, para não pesar em entradas grandes.
+
+\subsection{TADs básicos}
+O \textbf{Vetor} é genérico (template) e guarda os elementos num array contíguo que dobra de capacidade quando enche, o que dá custo amortizado $O(1)$ por inserção no fim. Ele é usado nos cadastros, no heap e no union-find. A cópia foi proibida (\texttt{= delete}) para que dois vetores nunca dividam o mesmo array.
+
+\textbf{Atributo} guarda id e nome. \textbf{Cliente} guarda id, nome, build, poder, um indicador de ativo e um ponteiro para o seu nó na hash. A build é um vetor de valores do tamanho do número de atributos existentes no cadastro; atributos criados depois valem zero para esse cliente, e um atributo repetido no comando C sobrescreve o valor anterior. O poder é calculado uma vez, no cadastro, em \texttt{long long}, porque a soma de vários inteiros pode estourar um \texttt{int}. Em todos os cadastros o id é a posição no vetor, então qualquer entidade é acessada em $O(1)$ pelo id. Um cliente encerrado sai do índice, mas não da memória, porque os ids não são reaproveitados.
+
+\subsection{Índice de clientes}
+O \textbf{Índice} oferece inserção, remoção, busca exata, faixa em ordem crescente e migração. Internamente ele tem uma AVL e uma hash e um campo \texttt{modo}; cada operação só repassa a chamada para a estrutura ativa. O Sistema nunca acessa a AVL ou a hash diretamente.
+
+\textbf{Modo A: AVL.} Cada nó é um cliente, e a chave é o par (poder, id). Como o id é único, não existem chaves repetidas mesmo quando vários clientes têm o mesmo poder, e o percurso em ordem já devolve os clientes por poder e, no empate, por id, que é a ordem pedida em BF. A inserção e a remoção são recursivas: na volta da recursão, cada nó do caminho recalcula a altura e verifica o fator de balanceamento. Se ele passa de 1 em módulo, o nó é corrigido por uma rotação simples ou, quando o filho pende para o lado oposto, por uma rotação dupla. Na remoção de um nó com dois filhos, o nó recebe a chave do sucessor (o menor da subárvore direita), que é removido em seguida. A faixa $[a,b]$ é um percurso em ordem com poda: só se desce à esquerda se o poder do nó é $\geq a$ e só à direita se é $\leq b$. As comparações usam $\geq$ e $\leq$ porque clientes com o mesmo poder podem estar dos dois lados de um nó. BP é a faixa $[p,p]$.
+
+\textbf{Modo H: tabela hash.} A chave é o poder. Todos os clientes com o mesmo poder formam um \emph{grupo}, que guarda uma lista duplamente encadeada dos ids em ordem crescente. Grupos que caem no mesmo balde formam uma lista (encadeamento separado). Quando a razão entre grupos e baldes passaria de 0,75, o número de baldes dobra e os grupos são religados nos baldes novos. A função de espalhamento é a multiplicativa \cite{knuth}: o poder, visto como inteiro de 64 bits sem sinal, é multiplicado por $\lfloor 2^{64}/\varphi \rfloor$ e os bits mais altos do produto dão o balde. Com o número de baldes sempre potência de 2, isso é uma multiplicação e um deslocamento, funciona com poderes negativos (o operador \texttt{\%} do C++ devolveria um índice negativo) e espalha poderes consecutivos, que são comuns quando os atributos têm valores pequenos.
+
+Na hash, BP é só encontrar o grupo e copiar a lista. Não há nada para ordenar, porque os ids chegam em ordem crescente e entram no fim da lista. Na remoção, o cliente não é procurado: ele guarda o endereço do seu nó, que é desligado da lista dupla em $O(1)$. O grupo só é procurado no balde quando fica vazio. Sem isso, uma entrada em que muitos clientes têm o mesmo poder (por exemplo, todos cadastrados sem atributos, com poder 0) faria cada remoção percorrer o grupo, com custo total quadrático. O redimensionamento não invalida esses endereços, porque religa os grupos sem recriar os nós. Para BF a hash não tem ordem nenhuma a oferecer, então a busca escolhe a estratégia pela largura $w = b - a$ da faixa. Se $w$ é menor que o número de poderes distintos $G$, ela testa cada poder de $a$ a $b$ na tabela, e a resposta já sai em ordem. Senão, varre todos os baldes, separa os grupos da faixa e os ordena por poder com merge sort. A Figura~\ref{alg:bfhash} resume o procedimento. O limite $w < G$ compara o número de consultas pontuais da primeira estratégia com o número de grupos que a segunda teria de visitar; a Figura~\ref{fig:largura} mostra onde ele cai na prática.
+
+\begin{figure}[t]
+\centering
+\small
+\begin{verbatim}
+BF_hash(a, b):
+  se a > b ou G = 0: devolve vazio
+  w <- b - a            (sem sinal)
+  se w < G:
+    para p de a ate b:
+      g <- acha(p)      (um balde)
+      se g existe: copia ids de g
+  senao:
+    sel <- grupos g com a <= g.poder <= b
+           (varre os m baldes)
+    merge sort de sel por poder
+    para cada g em sel: copia ids de g
+\end{verbatim}
+\caption{Busca por faixa no modo H. Nas duas estratégias os ids de cada grupo já estão em ordem crescente.}
+\label{alg:bfhash}
+\end{figure} A largura é calculada sem sinal para não estourar com faixas muito grandes.
+
+\textbf{Migração.} O comando E copia os pares (poder, id) da estrutura ativa, limpa essa estrutura e insere tudo na outra. A cópia sai do próprio índice, e não do cadastro, para que os clientes ativos sejam exatamente os mesmos antes e depois. Da AVL os pares saem em ordem, então na hash os ids de cada grupo entram já ordenados; da hash para a AVL, os ponteiros dos clientes para a hash são zerados, porque os nós foram liberados.
+
+\subsection{Fila de prioridade}
+A fila é um heap binário de máximo guardado num Vetor, com o pai de $i$ em $\lfloor (i-1)/2 \rfloor$ e os filhos em $2i+1$ e $2i+2$. Cada entrada é um par (prioridade, id), e uma única função de comparação decide quem é atendido antes: a maior prioridade e, no empate, o menor id. F insere no fim e sobe; Z retira o topo, coloca o último elemento no lugar e desce, até $k$ vezes ou até a fila esvaziar. Um cliente que entra duas vezes ocupa duas entradas e é atendido duas vezes. Ser atendido não altera o cadastro nem o índice, como confirmado pelos monitores no fórum.
+
+\subsection{Mapa e conjuntos disjuntos}
+O \textbf{Mapa} guarda o nome de cada região e uma lista de adjacência: para cada região, uma lista encadeada de rotas com destino e custo. Uma rota de mão dupla é inserida na cabeça das duas listas, em $O(1)$. O custo é guardado, embora nenhum comando o use; o enunciado fala em caminho mais barato na introdução, mas a lista de comandos não tem essa consulta. O Mapa também tem uma busca em largura, usada só no experimento de conectividade.
+
+Os \textbf{Conjuntos Disjuntos} guardam, para cada região, o pai e o rank. R cria um conjunto unitário e T une os conjuntos das duas regiões: a raiz de rank menor fica embaixo da de rank maior. A busca do representante é iterativa: sobe até a raiz e depois faz cada nó do caminho apontar direto para ela (compressão de caminho). CC compara os dois representantes. Como o mapa só ganha rotas, nunca é preciso desfazer uma união, e o union-find mantém a resposta pronta à medida que o mapa cresce.
+
+\subsection{Instrumentação}
+Como sugere o enunciado, as medidas ficam dentro dos TADs e são lidas pelo programa principal: comparações e rotações na AVL, comparações e colisões na hash, altura da árvore, número de grupos e de baldes, passos do union-find, regiões visitadas pela busca em largura e memória estimada de cada estrutura. Para não alocar memória dentro dos laços medidos, o vetor que recebe o resultado de BP e BF é um membro do Sistema reaproveitado a cada consulta.
+
+\subsection{Robustez}
+O enunciado garante entrada válida, então os ids não são conferidos. Mesmo assim, D só remove do índice um cliente ainda ativo, um atributo fora da build é ignorado e um comando desconhecido tem o resto da linha descartado. Z trata a fila que esvazia antes de $k$ atendimentos e não imprime a segunda linha quando ninguém é atendido. Poderes e prioridades usam \texttt{long long}. Todas as estruturas com alocação dinâmica têm destrutor, e a cópia foi proibida em todas elas, o que evita liberar a mesma memória duas vezes. O programa foi executado com AddressSanitizer e UndefinedBehaviorSanitizer sem erros. O enunciado cita 12 tipos de linha, mas descreve 11 comandos; foram implementados os 11 descritos.
+
+\subsection{Exemplo de execução}
+Para mostrar como os TADs trabalham juntos, esta seção segue a entrada de exemplo do enunciado \cite{enunciado}. Os quatro cadastros produzem os pares (75, 0), (70, 1), (75, 2) e (75, 3). No modo A, (75, 0) vira a raiz, (70, 1) entra à esquerda e (75, 2) à direita, porque tem o mesmo poder e id maior. O par (75, 3) entra à direita de (75, 2). A raiz fica com fator de balanceamento $-1$, então não há rotação. O percurso em ordem visita 1, 0, 2 e 3, que é exatamente a resposta de \texttt{BF 70 80}: o Thorin (id 1) vem antes da Grunilda (id 0) porque tem poder menor. \texttt{BP 75} é a faixa $[75, 75]$; a poda descarta a subárvore de (70, 1) e devolve 0, 2 e 3.
+
+As rotas 0--1, 1--2, 0--2 e 2--3 entram no union-find. A primeira união tem ranks iguais, então a região 1 passa a apontar para a 0 e o rank da 0 sobe para 1. As uniões seguintes penduram as regiões 2 e 3 na raiz 0 (a rota 0--2 encontra as duas já no mesmo conjunto e não faz nada). \texttt{CC 0 3} encontra a raiz 0 dos dois lados e responde SIM; a região 4 nunca entrou numa rota e é a própria raiz, então \texttt{CC 0 4} responde NAO.
+
+Na fila, \texttt{F 2 5} cria o heap [(5, 2)]. \texttt{F 0 9} entra no fim e sobe, porque prioridade 9 vem antes de 5: o heap fica [(9, 0), (5, 2)]. \texttt{F 1 5} entra como filho da raiz e não sobe. \texttt{Z 2} retira (9, 0), coloca (5, 1) na raiz e tenta descer: o único filho, (5, 2), tem a mesma prioridade e id maior, então (5, 1) fica. O segundo atendimento retira (5, 1). Por último, \texttt{D 3} remove a folha (75, 3) da AVL, e \texttt{E H} copia os pares (70, 1), (75, 0) e (75, 2), nessa ordem, para a hash: o grupo do poder 70 fica com [1] e o do poder 75, com [0, 2]. \texttt{BF 0 200} tem largura maior que os dois poderes distintos, então a hash varre os baldes, ordena os dois grupos e devolve 1, 0 e 2, a mesma resposta da AVL.
+
+\section{Análise de Complexidade}
+Notação: $n$ clientes ativos, $q$ pares no comando C, $k$ clientes na resposta, $m$ baldes da hash, $G$ poderes distintos entre os ativos, $g$ grupos dentro da faixa, $w$ largura da faixa, $f$ tamanho da fila, $V$ regiões e $E$ rotas. Os custos da hash são médios, supondo bom espalhamento.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\hline
+Operação & AVL (A) & Hash (H)\\
+\hline
+Inserir (C) & $O(\log n)$ & $O(1)$ amort.\\
+Remover (D) & $O(\log n)$ & $O(1)$\\
+BP & $O(\log n + k)$ & $O(1 + k)$\\
+BF, $w < G$ & $O(\log n + k)$ & $O(w + k)$\\
+BF, $w \geq G$ & $O(\log n + k)$ & $O(m + g \log g + k)$\\
+Migrar para & $O(n \log n)$ & $O(n)$\\
+Memória & $O(n)$ & $O(n + m)$\\
+\hline
+\end{tabular}
+\caption{Custo das operações do índice. A coluna da hash é o caso médio. O pior caso da hash, com todos os poderes no mesmo balde, é $O(G)$ para encontrar um grupo.}
+\label{tab:complexidade}
+\end{table}
+
+\textbf{Índice.} A Tabela~\ref{tab:complexidade} resume o índice. A altura da AVL é no máximo cerca de $1{,}44 \log_2 n$, e cada inserção faz no máximo uma rotação simples ou dupla. Já a remoção pode precisar de uma rotação em cada nível até a raiz, ou seja, $O(\log n)$ rotações no pior caso. Na hash, a inserção pode disparar o redimensionamento, que custa $O(m + G)$, mas como o número de baldes dobra, o custo amortizado por inserção continua $O(1)$. A busca por faixa é onde as estruturas mais diferem: a AVL paga só a descida e a resposta, enquanto a hash paga pela largura da faixa ou pela varredura de todos os baldes mais a ordenação dos grupos. A migração para a AVL faz $n$ inserções, $O(n \log n)$; para a hash, $n$ inserções de custo médio $O(1)$. Nos dois sentidos a cópia intermediária usa $O(n)$ de memória extra.
+
+\textbf{Cadastros e comando C.} A, R e o acesso por id são $O(1)$ amortizado. C custa $O(T + q)$ para montar a build e somar o poder, onde $T$ é o número de atributos, mais a inserção no índice. D é $O(1)$ para achar o cliente mais a remoção no índice.
+
+\textbf{Fila.} F e cada atendimento de Z custam $O(\log f)$; Z com $k'$ atendimentos custa $O(k' \log f)$. A memória é $O(f)$.
+
+\textbf{Mapa e conjuntos disjuntos.} T é $O(1)$ no mapa mais uma união, e CC são duas buscas de representante, ambas $O(\alpha(V))$ amortizado \cite{tarjan}, onde $\alpha$ é a inversa da função de Ackermann, menor que 5 para qualquer entrada real. A busca em largura, alternativa testada nos experimentos, custa $O(V + E)$ por consulta no pior caso. O mapa ocupa $O(V + E)$ e o union-find, $O(V)$.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}llr@{}}
+\hline
+Estrutura & Item & Bytes\\
+\hline
+AVL & nó (por cliente) & 32\\
+Hash & nó de id (por cliente) & 32\\
+Hash & grupo (por poder distinto) & 40\\
+Hash & balde & 8\\
+Fila & entrada (prioridade, id) & 16\\
+Mapa & rota (cada sentido) & 16\\
+Union-find & região (pai e rank) & 8\\
+Cadastro & objeto Cliente & 80\\
+\hline
+\end{tabular}
+\caption{Tamanho de cada item em memória, medido com \texttt{sizeof} em 64 bits. O Cliente ainda aponta para a build ($8T$ bytes) e para o nome.}
+\label{tab:bytes}
+\end{table}
+
+A Tabela~\ref{tab:bytes} dá o tamanho de cada item. Com um poder distinto por cliente e fator de carga perto de 0,75, a hash gasta cerca de $32 + 40 + 8/0{,}75 \approx 83$ bytes por cliente, contra 32 da AVL. Quando muitos clientes dividem o mesmo poder, o custo do grupo e do balde se dilui e a hash se aproxima dos 32 bytes por cliente, como mostra a Figura~\ref{fig:chaves}.
+
+\textbf{Caso médio do heap.} A inserção no heap é $O(\log f)$ no pior caso, mas com prioridades aleatórias a nova entrada sobe em média um número constante de níveis, porque metade das posições de um heap são folhas e só uma fração pequena dos elementos é maior que os ancestrais. A retirada não tem essa vantagem: o elemento que vai para a raiz veio do fim do vetor e quase sempre desce até perto de uma folha, custando cerca de $\log_2 f$ trocas.
+
+\textbf{Memória total.} $O(n_{tot} T + n + m + f + V + E)$, onde $n_{tot}$ é o total de clientes já cadastrados, inclusive os encerrados, cujas builds continuam guardadas.
+
+\section{Análise Experimental}
+
+\subsection{Metodologia}
+Os experimentos rodaram em Linux (Ubuntu 22.04, aarch64, 4 núcleos) numa máquina virtual, compilados com g++ 11.4 em C++11 e \texttt{-O2}. Um gerador em Python escreve entradas válidas com semente fixa, e as duas estruturas recebem a mesma entrada. Só o primeiro comando E muda. Com \texttt{--stats}, o tempo de cada comando é medido com relógio monotônico (\texttt{std::chrono::steady\_clock}) e inclui ler os argumentos e formatar a resposta, com a saída padrão descartada. Cada configuração rodou três vezes; os gráficos mostram a mediana das três médias. Os contadores são determinísticos, então o experimento de altura, que só usa contadores, rodou uma vez.
+
+Os poderes foram gerados como a soma de dois atributos sorteados em $[-5 \cdot 10^5, 5 \cdot 10^5]$, o que dá quase um poder distinto por cliente (cenário \emph{muitas chaves}), ou em $[-10, 10]$, o que dá só 41 poderes possíveis (cenário \emph{poucas chaves}). Foram feitos quatro experimentos. O primeiro mede a escala do índice: $N \in \{10, 50, 100, 200\}$ mil clientes, seguidos de 2.000 BP, 300 BF de largura 100 e 100 BF de largura $10^5$; depois metade dos clientes é removida em ordem aleatória, e o índice migra para o outro modo. O segundo mede a rotatividade, com 100 mil operações só de cadastro ou com 10 mil cadastros de aquecimento seguidos de cadastros e remoções alternados. O terceiro compara dois perfis de carga, com 100 mil operações sobre uma base de 20 mil clientes e um mapa de 2.000 regiões e 4.000 rotas. O quarto compara as formas de responder conectividade, com $V \in \{1, 5, 20\}$ mil regiões, $E = V/2$ ou $E = 4V$ rotas e 2.000 consultas CC. Quatro experimentos complementares aprofundam pontos específicos: a altura da AVL e as rotações durante 200 mil inserções; o custo de BF em função da largura da faixa, de 1 a $10^6$, com 100 mil clientes; o efeito do número de poderes distintos, de 5 a cerca de 97 mil, controlado pelo intervalo dos valores dos atributos; e o custo da fila com 1 mil a 300 mil clientes esperando.
+
+\subsection{AVL e hash operação por operação}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{graficos/escala.pdf}
+\caption{Tempo médio por comando em função do número de clientes cadastrados (experimento 1). As buscas foram feitas com os $N$ clientes ativos; em seguida metade deles foi removida, e a migração foi feita com $N/2$ ativos. Nas duas BF a escala vertical é diferente: nanossegundos na estreita e microssegundos na larga.}
+\label{fig:escala}
+\end{figure*}
+
+Na Figura~\ref{fig:escala}, cada estrutura vence num grupo diferente de operações. Na inserção, na remoção e na busca exata a hash venceu em todos os tamanhos, e a diferença cresceu com $N$: com 200 mil clientes, C levou 399~ns na hash e 710~ns na AVL, D levou 447 contra 839~ns e BP, 368 contra 710~ns. A AVL fez de 12,1 a 16,5 comparações por inserção, perto de $\log_2 N$. A hash fez em média 0,55 comparação por inserção, porque a maioria dos baldes visitados estava vazia, e cerca de 1 por BP. A remoção na hash não faz nenhuma comparação de chave, porque o cliente já aponta para o próprio nó. A AVL fez em média 0,70 rotação por inserção e 0,37 por remoção, quase constantes com $N$, e sua altura ficou entre 16 e 21, abaixo do limite de $1{,}44 \log_2 N$ (19 a 25).
+
+Nas buscas por faixa, quem venceu foi a AVL. Na faixa estreita (largura 100), a hash testa 101 poderes um a um, enquanto a AVL desce uma vez e percorre os poucos clientes da faixa: com 200 mil clientes, 1,7~$\mu$s na AVL e 2,3~$\mu$s na hash. Na faixa larga a diferença foi maior: 0,73~ms na AVL e 1,74~ms na hash. Com 100 mil clientes, a largura $10^5$ era maior que o número de poderes distintos (96.725), e a hash varreu os 131 mil baldes e ordenou os grupos, com 149 mil comparações por consulta, contra 4,9 mil na AVL. Com 200 mil clientes havia mais poderes distintos que a largura, e a hash passou a testar os poderes um a um, o que reduziu as comparações para 69 mil, mas ainda assim a hash ficou 2,4 vezes mais lenta. A migração cresceu mais que linearmente nos dois sentidos (de 0,5 para 41~ms de A para H quando $N$ foi multiplicado por 20), provavelmente pelos redimensionamentos da hash e pela perda de localidade com estruturas maiores. Com 100 mil clientes ativos ela custou 41~ms de A para H e 47~ms de H para A, o equivalente a cerca de 55 consultas BF largas na AVL.
+
+Em memória, a AVL usou 32 bytes por cliente e a hash, cerca de 80 bytes: além do nó do cliente, a hash paga o grupo de cada poder distinto e o vetor de baldes, mantido com fator de carga entre 0,375 e 0,75. Com 200 mil clientes foram 6,4~MB contra 16,0~MB. Houve colisão em 40\% das criações de grupo (74 mil em 187 mil).
+
+\subsection{Altura e rotações da AVL}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{graficos/altura.pdf}
+\caption{Altura da AVL durante 200 mil inserções, comparada com a altura mínima de uma árvore binária ($\log_2(n+1)$) e com o limite superior de uma AVL.}
+\label{fig:altura}
+\end{figure}
+
+A Figura~\ref{fig:altura} acompanha a altura da AVL durante 200 mil inserções. Com muitas chaves ela terminou em 21, contra 17,6 de uma árvore perfeitamente cheia e 25 do limite teórico da AVL. Ou seja, a árvore ficou só 3 a 4 níveis acima do ótimo, o que confirma que o custo de uma busca cresce com $\log n$ e não com $n$. A altura cresce em degraus: cada nível novo exige que o número de nós quase dobre.
+
+O número médio de rotações por inserção se estabilizou em 0,70 já nas primeiras dezenas de milhares de inserções e não mudou até o fim, o que está de acordo com o custo amortizado constante do rebalanceamento. Com poucas chaves a altura foi menor (19), mas as rotações subiram para 1,15 por inserção. Nesse caso, dentro de cada poder os ids chegam sempre crescentes, e cada nova chave cai na ponta direita de uma das 41 regiões da árvore, um padrão parecido com a inserção de uma sequência ordenada, que é o caso que mais exige rotações.
+
+\subsection{Largura da faixa}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{graficos/largura.pdf}
+\caption{Custo de uma BF em função da largura da faixa, com 100 mil clientes e $G = 96.780$ poderes distintos (escalas logarítmicas). A linha pontilhada marca a largura em que a hash troca de estratégia.}
+\label{fig:largura}
+\end{figure*}
+
+A Figura~\ref{fig:largura} varia a largura da faixa de 1 a $10^6$, com 100 mil clientes. A hash só venceu na faixa de largura 1 (319 contra 535~ns), que é na prática uma busca exata, e empatou na largura 10. A partir da largura 100 a AVL venceu sempre, por um fator que chegou a 3,7 na largura 1.000 e a 4,8 na largura $10^5$.
+
+Os contadores mostram o porquê. Na AVL o número de comparações foi sempre o tamanho da resposta mais umas 17, o custo de descer a árvore: com largura $10^6$, 45.243 comparações para 45.231 clientes devolvidos. Na hash, enquanto a largura é menor que $G$, cada poder da faixa custa uma consulta à tabela (0,72 comparação por poder testado), haja ou não cliente com aquele poder: com largura 1.000 foram 722 comparações para devolver 50 clientes em média. Acima de $G$, a hash varre os 131 mil baldes e ordena os grupos da faixa, e o custo passa a ser dominado pela ordenação. A troca de estratégia aparece como um salto nas comparações perto de $w = G$. A varredura tem um custo fixo de percorrer todos os baldes, que com 100 mil clientes ficou perto de 1,5~ms, então testar os poderes um a um continua sendo a melhor opção da hash até larguras próximas de $G$ (com largura 30.000 foram 0,42~ms). Mesmo assim, as duas estratégias da hash ficaram acima da AVL em toda faixa com mais de alguns poderes.
+
+\subsection{Número de poderes distintos}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{graficos/chaves.pdf}
+\caption{Efeito do número de poderes distintos $G$ com 100 mil clientes. BP consulta só poderes existentes, então devolve em média $n/G$ clientes.}
+\label{fig:chaves}
+\end{figure*}
+
+O item 5 do enunciado pede variar a distribuição dos poderes, que determina quantas chaves distintas o índice guarda. A Figura~\ref{fig:chaves} faz isso com 100 mil clientes, variando o intervalo dos atributos para obter de $G = 5$ a $G = 96.735$ poderes distintos. Na inserção e na remoção a hash foi mais rápida em todos os casos (245 a 453~ns na inserção e 363 a 454~ns na remoção, contra 308 a 671 e 542 a 863~ns na AVL). O custo da remoção na hash quase não dependeu de $G$, porque o nó é desligado direto, sem busca.
+
+Em BP o tempo é dominado pelo tamanho da resposta, que é de cerca de $n/G$ clientes: com $G = 5$ cada BP devolve 20 mil clientes e leva cerca de 1~ms nas duas estruturas. O resultado inesperado foi que, com grupos longos ($G$ entre 21 e 1.979), a AVL listou os clientes até 2,1 vezes mais rápido que a hash, que só percorre uma lista encadeada. Não isolei a causa; uma hipótese é que os nós da AVL de uma faixa ficam mais próximos na memória do que os nós de id de um mesmo grupo, que foram alocados intercalados com os de todos os outros grupos. Com grupos curtos ($G$ acima de 18 mil) a hash voltou a vencer, já que o custo passa a ser achar o grupo.
+
+O número de poderes distintos também muda a memória da hash, que foi de 3,20~MB com $G = 5$ (quase só os nós de id) a 8,12~MB com $G = 96.735$, enquanto a AVL ficou em 3,20~MB em todos os casos. Na AVL, poucas chaves aumentaram as rotações por inserção (1,04 a 1,12 contra 0,70), pelo motivo explicado na seção anterior.
+
+\subsection{Memória e colisões da hash}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.85\textwidth]{graficos/memoria.pdf}
+\caption{Memória do índice (esquerda) e colisões na criação de grupos e fator de carga final da hash (direita), no experimento de escala.}
+\label{fig:memoria}
+\end{figure*}
+
+A Figura~\ref{fig:memoria} mostra o outro lado do ganho de tempo da hash. As duas estruturas crescem linearmente, mas a hash usa cerca de 2,5 vezes mais memória, de 0,81 a 15,2~MiB contra 0,31 a 6,1~MiB na AVL. A diferença vem do grupo de 40 bytes por poder distinto e do vetor de baldes. Entre 40 e 42\% das criações de grupo encontraram o balde já ocupado em todos os tamanhos. Esse valor é compatível com um espalhamento uniforme: com fator de carga $\alpha$, a chance de um balde estar ocupado é cerca de $1 - e^{-\alpha}$, entre 31\% e 53\% para $\alpha$ entre 0,375 e 0,75, que é a faixa mantida pelo redimensionamento. O fator de carga final oscila (0,61, 0,38, 0,74 e 0,71) conforme o último redimensionamento tenha acontecido logo antes ou bem antes do fim da carga. Como os grupos que colidem formam listas curtas, a busca na hash fez em média menos de uma comparação por inserção.
+
+\subsection{Rotatividade e distribuição dos poderes}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}llrrr@{}}
+\hline
+Chaves & Carga & Op. & A (ns / rot.) & H (ns)\\
+\hline
+muitas & só entra & C & 577 / 0,69 & 372\\
+muitas & entra e sai & C & 384 / 0,65 & 306\\
+muitas & entra e sai & D & 346 / 0,36 & 299\\
+poucas & só entra & C & 329 / 1,15 & 247\\
+poucas & entra e sai & C & 331 / 1,05 & 248\\
+poucas & entra e sai & D & 374 / 0,26 & 289\\
+\hline
+\end{tabular}
+\caption{Tempo médio por comando e rotações por comando na AVL, em 100 mil operações (experimento 2). Na carga \emph{entra e sai} o índice fica com cerca de 10 mil clientes; na carga \emph{só entra} termina com 100 mil.}
+\label{tab:rotatividade}
+\end{table}
+
+A Tabela~\ref{tab:rotatividade} compara uma carga em que os clientes só entram com outra em que entram e saem na mesma proporção. A Figura~\ref{fig:rotatividade} mostra os mesmos tempos em barras.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{graficos/rotatividade.pdf}
+\caption{Tempos da Tabela~\ref{tab:rotatividade}. M e P são os cenários de muitas e de poucas chaves; ``só'' é a carga só de cadastros e ``e-s'', a de cadastros e remoções alternados.}
+\label{fig:rotatividade}
+\end{figure} Com rotatividade, o índice fica pequeno (cerca de 10 mil clientes), então as duas estruturas ficam mais rápidas e mais próximas: a remoção custou 346~ns na AVL e 299~ns na hash, uma diferença de 16\%. Sem rotatividade o índice cresce até 100 mil clientes e a diferença na inserção sobe para 55\% (577 contra 372~ns). A divergência na remoção, portanto, depende do tamanho do índice: ela foi de 16\% com 10 mil clientes ativos e chegou a 88\% com 100 a 200 mil no experimento 1 (839 contra 447~ns). Na AVL cada remoção precisa descer a árvore e rebalancear o caminho de volta; na hash ela é só desligar um nó, e por isso não depende de $n$.
+
+Com poucas chaves (41 poderes), a hash fica muito pequena e quase sem colisões: cada C encontra um grupo existente e só acrescenta o id no fim da lista, e BP devolve listas longas. A AVL, por outro lado, faz mais rotações por inserção (1,15 contra 0,69), porque dentro de cada poder os ids chegam sempre crescentes, como numa inserção em ordem, o que provoca mais rotações duplas. A altura não mudou muito (18 contra 20), já que a chave (poder, id) continua única.
+
+\subsection{Perfis de carga}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{graficos/perfis.pdf}
+\caption{Tempo total de 100 mil operações em cada perfil de carga (experimento 3), sobre uma base de 20 mil clientes.}
+\label{fig:perfis}
+\end{figure}
+
+A Figura~\ref{fig:perfis} mostra o tempo total dos dois perfis. No perfil de atualizações (80\% de C, D e F) e no de consultas (80\% de BP, BF e CC), a AVL terminou de 3,4 a 3,6 vezes mais rápida. O motivo é BF: metade das buscas por faixa tinha largura 50.000, e o custo médio de uma BF foi de 16 a 18~$\mu$s na AVL e de 60 a 74~$\mu$s na hash. No perfil de atualizações, as 6.080 BF responderam por 449 dos 474~ms da hash. Tirando BF, a hash teria vencido nos dois perfis: no perfil de atualizações seriam cerca de 24~ms na hash contra 33~ms na AVL, já que C, D e BP foram de 26 a 44\% mais rápidos na hash. O que decidiu a estrutura foi o número de consultas por faixa na carga. F, Z e CC não dependem do índice e tiveram tempos iguais nos dois modos, dentro da variação da medida.
+
+\subsection{Conectividade: union-find e busca em largura}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{graficos/conectividade.pdf}
+\caption{Tempo médio de uma consulta CC (experimento 4), em escala logarítmica. As duas curvas do union-find quase se sobrepõem.}
+\label{fig:conectividade}
+\end{figure}
+
+A Figura~\ref{fig:conectividade} compara as duas formas de responder CC. Pelo union-find, a consulta levou de 0,15 a 0,18~$\mu$s em todos os mapas, com 1,1 a 2,0 passos até as raízes por consulta, graças à compressão de caminho. A busca em largura depende do tamanho da componente da origem. No mapa esparso ($E = V/2$) as componentes são pequenas, com 8 a 28 regiões visitadas por consulta, e ela levou de 0,2 a 0,7~$\mu$s. No mapa denso ($E = 4V$) quase tudo está ligado, e a busca visitou até 2.553 regiões por consulta. Com 20 mil regiões, cada consulta levou 204~$\mu$s, cerca de 1.100 vezes o tempo do union-find.
+
+Na construção, as duas formas pagam a lista de adjacência; o union-find soma a cada T uma união, que fez em média de 0,5 a 1,9 passos até as raízes, e o comando T ficou em cerca de 0,2~$\mu$s em todos os casos. A busca em largura não soma nada na construção e gasta $O(V)$ de memória temporária e $O(V + E)$ de tempo a cada consulta. Como o mapa só cresce, o union-find não perde em nada aqui. Ele só deixaria de servir se fosse preciso remover rotas ou saber o caminho, e aí seria necessário percorrer o grafo.
+
+\subsection{Fila de prioridade}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{graficos/fila.pdf}
+\caption{Custo médio de uma inserção (F) e de um atendimento (Z) em função do número de clientes na fila, com prioridades sorteadas entre 0 e 1.000.}
+\label{fig:fila}
+\end{figure}
+
+A fila não depende do modo do índice, mas aparece em todos os perfis de carga, então o seu custo foi medido separadamente. A Figura~\ref{fig:fila} mede F e cada atendimento de Z com 1 mil a 300 mil clientes na fila. A inserção ficou entre 141 e 151~ns em todos os tamanhos: com prioridades aleatórias a nova entrada quase nunca sobe muito, como previsto pelo caso médio do heap. O atendimento cresceu de 19 para 373~ns. O número de níveis só passou de 10 para 18, então o crescimento do tempo foi bem maior que o de $\log_2 f$. A explicação mais provável é a cache: com 300 mil entradas o heap ocupa 4,8~MB, e a descida acessa posições $i$ e $2i+1$ que se afastam a cada nível e deixam de estar na mesma linha de cache a partir dos primeiros níveis.
+
+\subsection{Quando usar cada modo}
+Juntando os experimentos, a hash compensa quando a carga é dominada por inserções, remoções e buscas exatas, principalmente com muitos clientes e poderes variados: foi de 1,8 a 1,9 vez mais rápida nessas operações com 200 mil clientes. A AVL compensa assim que a carga tem consultas por faixa com mais que algumas dezenas de poderes de largura, quando a memória importa (a hash usou 2,5 vezes mais memória com poderes variados) ou quando os poderes se repetem muito e BP devolve listas longas. Nos perfis mistos testados, com 30\% das consultas sendo BF, a AVL venceu no total. Como a migração custou dezenas de milissegundos com 100 mil clientes, trocar de modo só se paga se a carga for mudar por um trecho longo, de pelo menos centenas de consultas por faixa.
+
+\subsection{Localidade de referência}
+Descer a AVL é seguir ponteiros para nós alocados separadamente, em endereços sem relação entre si; cada nível pode ser uma falta de cache, e são cerca de 16 a 21 níveis com 200 mil clientes. A hash faz poucos acessos, mas o primeiro é a uma posição do vetor de baldes calculada pela função de espalhamento, sem relação com o acesso anterior, e o segundo é ao grupo, também alocado separadamente. Com poucos acessos dispersos contra muitos acessos dispersos, a hash ganha nas operações pontuais, e essa vantagem cresceu com $N$ na Figura~\ref{fig:escala}, provavelmente porque a árvore deixou de caber na cache.
+
+Na faixa, a vantagem passa para a AVL. A AVL visita os nós da faixa em sequência lógica e, como os clientes foram inseridos em ordem de id e o alocador tende a colocar nós criados em sequência em endereços próximos, parte desse percurso aproveita a cache. A hash, ao testar os poderes um a um, salta para um balde diferente a cada poder; ao varrer os baldes, lê o vetor de baldes em sequência, o que é bom, mas segue ponteiros para grupos espalhados e ainda ordena os grupos. A lista de ids de cada grupo também é encadeada e não contígua. O heap da fila, por outro lado, é um vetor: subir e descer acessa as posições $i$ e $2i+1$, que se afastam a cada nível, mas os primeiros níveis ficam sempre na cache. O union-find também é feito de vetores, e a compressão de caminho reduz o número de saltos a um ou dois. Já a busca em largura percorre listas de adjacência encadeadas, com um acesso disperso por rota. Essa análise é qualitativa; não foram medidas faltas de cache.
+
+\subsection{Validação e limitações}
+O exemplo do enunciado foi conferido byte a byte nos dois modos e com a busca em largura. Um modelo simples em Python, que usa listas e as ordenações da linguagem (só nos testes), foi comparado com o programa em 1.500 entradas aleatórias com troca de modo no meio, poderes negativos e repetidos e clientes repetidos na fila, sem nenhuma divergência. Entradas com 200 mil clientes de mesmo poder removidos em ordem aleatória e mapas em linha com 200 mil regiões rodaram em menos de 0,2~s.
+
+Há limitações. Os tempos incluem ler e formatar cada comando. As medidas foram feitas numa máquina virtual, o que explica variações como a queda do tempo da AVL entre 100 e 200 mil clientes na Figura~\ref{fig:escala}. As larguras de faixa e as proporções dos perfis foram escolhidas por mim, e elas mudam o ponto em que a hash deixa de compensar. E a memória é uma estimativa das estruturas, não do processo.
+
+\section{Conclusão}
+O trabalho implementou todos os comandos descritos com cinco TADs próprios e as duas estruturas obrigatórias do índice, com migração sem perda de estado. Entre AVL e hash, quem decidiu foi o tipo de consulta. A hash foi quase duas vezes mais rápida nas operações pontuais e na remoção. A AVL foi muito melhor em busca por faixa, e algumas consultas por faixa largas bastaram para ela vencer no total. Um detalhe de implementação mudou a complexidade de uma operação: com o endereço do nó guardado no cliente, a remoção na hash ficou em tempo constante, mesmo com milhares de clientes de mesmo poder. Na conectividade, o union-find respondeu cada consulta em menos de 0,2~$\mu$s num mapa que só cresce. Os experimentos complementares reforçaram esse quadro. A AVL ficou só 3 a 4 níveis acima da altura mínima, com 0,7 rotação por inserção. Em BF, a hash só venceu a AVL na faixa de largura 1 e empatou na de largura 10. E a memória da hash dependeu do número de poderes distintos, enquanto a da AVL dependeu só do número de clientes. Na fila, o custo da inserção ficou constante, e o do atendimento cresceu mais que $\log f$ por causa da cache, o que mostra que a complexidade assintótica não conta a história toda quando a estrutura deixa de caber na cache. Como trabalhos futuros, ficam guardar o tamanho das subárvores na AVL para contar clientes numa faixa em $O(\log n)$, usar o custo das rotas para responder o caminho mais barato com Dijkstra e trocar automaticamente de modo quando a proporção de BF na carga muda.
+
+\section{Agradecimentos e Declaração de Uso de IA Generativa}
+Foi usada uma ferramenta de IA generativa neste trabalho: o Claude (Anthropic). Ele foi usado para me auxiliar na implementação da remoção na AVL, no rebalanceamento e rotações, e na remoção em tempo $O(1)$ na tabela hash com o uso de ponteiro, além de escrever scripts de teste, de experimentos e de gráficos, auxiliar em como realizar as medições e auxiliar na explicação de partes do código para o meu estudo. Os resultados apresentados foram medidos com os programas do trabalho. O uso dessa ferramenta não transfere responsabilidade: sou integralmente responsável pelo código e pela documentação entregues.
+\bibliography{referencias}
+\end{document}

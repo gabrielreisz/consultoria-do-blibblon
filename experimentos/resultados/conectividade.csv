@@ -1,0 +1,13 @@
+V,densidade,rotas,metodo,ns_T,ns_CC,passos_uf_por_T,passos_uf_por_CC,visitadas_por_CC
+1000,esparso,500,union_find,205,155,0.538,1.104,0.0
+1000,esparso,500,bfs,186,204,0.538,0.0,8.5
+1000,denso,4000,union_find,201,149,1.851,1.999,0.0
+1000,denso,4000,bfs,192,5055,1.851,0.0,125.0
+5000,esparso,2500,union_find,194,152,0.625,1.253,0.0
+5000,esparso,2500,bfs,203,417,0.625,0.0,28.4
+5000,denso,20000,union_find,204,150,1.878,2.002,0.0
+5000,denso,20000,bfs,201,37372,1.878,0.0,632.9
+20000,esparso,10000,union_find,247,182,0.576,1.332,0.0
+20000,esparso,10000,bfs,225,723,0.576,0.0,28.3
+20000,denso,80000,union_find,222,176,1.88,2.001,0.0
+20000,denso,80000,bfs,233,203534,1.88,0.0,2553.1
